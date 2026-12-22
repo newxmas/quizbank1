@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v4.0</title>
+  <title>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v4.1</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -75,16 +75,17 @@
       background: #fff;
     }
     .set-title { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
-    .q-case { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
-    .choices { display: grid; gap: 8px; }
+    .q-case { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+    .choices { display: grid; gap: 9px; }
     .choice-btn {
       width: 100%;
       text-align: left;
-      padding: 11px 14px;
+      padding: 13px 16px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #fff;
-      font-size: 14px;
+      font-size: 16px;
+      line-height: 1.45;
       cursor: pointer;
     }
     .choice-btn.picked {
@@ -129,7 +130,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v4.0</h1>
+    <h1>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v4.1</h1>
     <div class="sub">
       열 구조: A 카테고리 · B 인증항목번호 · C 인증항목이름 · D Root/Cause · E 결함사례 · F 세부설명 (페이지당 3세트, 세트당 5지선다)
     </div>
@@ -347,7 +348,6 @@ function renderQuiz() {
     const choicesHtml = set.choices.map((c, cIdx) => `
       <button type="button" class="choice-btn" data-set="${sIdx}" data-choice="${cIdx}">
         ${cIdx + 1}. <strong>${escapeHtml(c.code)}</strong> ${escapeHtml(c.name)}
-        <span class="meta">(${escapeHtml(c.category)})</span>
       </button>
     `).join("");
 
