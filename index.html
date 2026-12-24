@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v1.3</title>
+  <title>ISMS-P 결함사례 및 인증항목 매칭 객관식 문제은행 v1.0</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -133,7 +133,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v1.3</h1>
+    <h1>ISMS-P 결함사례 및 인증항목 매칭 객관식 문제은행 v1.0</h1>
     <div class="sub">
       Sheet 1: 출제용(A 카테고리 · B 항목번호 · C 항목명 · D Root/Cause · E 결함사례 · F 세부설명) · Sheet 2: 참조용(A 항목번호+이름 · B 결함사례 · C 무시)
     </div>
@@ -168,7 +168,7 @@
   <!-- 문제 페이지: '채점하기' 버튼만 노출 -->
   <section class="panel hidden" id="quizPanel">
     <h2 style="margin:0 0 12px; font-size:18px;">
-      문제 페이지 — 제시된 결함사례(Sheet 1 E열)에 가장 알맞은 인증항목(B+C열)을 선택하시오.
+      문제 페이지 — 제시된 결함사례(Sheet 1 E열)에 가장 알맞은 인증항목(sheet 2 B+C열)을 선택하시오.
     </h2>
     <div id="questionList"></div>
     <div class="row" style="margin-top: 14px;">
@@ -525,18 +525,19 @@ function gradeAndShowPage() {
     const ansCases = getSheet2Cases(set.answerItem);
 
     let detailHtml = "";
-    if (isRight) {
+if (isRight) {
       detailHtml = `
         <div><strong>정답 인증항목:</strong> ${escapeHtml(ansLabel)}</div>
-        ${formatCasesBlock(`해당 인증항목(${ansLabel})의 Sheet 2 결함사례 전체`, ansCases, questionCaseText)}
+        ${formatCasesBlock(`${ansLabel}(정답 인증항목)의 결함사례 전체(Sheet 2 B열)`, ansCases, questionCaseText)}
       `;
     } else {
       const pickedLabel = pickedItem ? `${pickedItem.code} ${pickedItem.name}`.trim() : "미선택";
       const pickedCases = pickedItem ? getSheet2Cases(pickedItem) : [];
       detailHtml = `
-        <div><strong>선택한 오답:</strong> ${escapeHtml(pickedLabel)} · <strong>정답:</strong> ${escapeHtml(ansLabel)}</div>
-        ${formatCasesBlock(`정답 인증항목(${ansLabel})의 Sheet 2 결함사례 전체`, ansCases, questionCaseText)}
-        ${formatCasesBlock(`선택 오답 인증항목(${pickedLabel})의 Sheet 2 결함사례 전체`, pickedCases, questionCaseText)}
+        <strong>선택한 오답:</strong> ${escapeHtml(pickedLabel)}
+        ${formatCasesBlock(`${pickedLabel}(선택 오답 인증항목)의 결함사례 전체(Sheet 2 B열)`, pickedCases, questionCaseText)}
+        <div style="margin-top: 10px;"><strong>정답:</strong> ${escapeHtml(ansLabel)}</div>
+        ${formatCasesBlock(`${ansLabel}(정답 인증항목)의 결함사례 전체(Sheet 2 B열)`, ansCases, questionCaseText)}
         <div class="meta">정답 세부설명 (Sheet 1 F열): ${escapeHtml(set.answerItem.detail || "-")}</div>
       `;
     }
