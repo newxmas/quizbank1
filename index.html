@@ -122,7 +122,7 @@
       border-radius: 8px;
       background: #f9fafb;
       border: 1px dashed #d1d5db;
-      font-size: 16px; /* ← 추가/조절 (예: 15px ~ 16px) *
+      font-size: 16px; /* ← 추가/조절 (예: 15px ~ 16px) */
     }
     .case-list { margin: 6px 0 0; padding-left: 20px; }
     .case-list li { margin-bottom: 4px; }
@@ -574,7 +574,6 @@ function gradeAndShowPage() {
     if (isRight) score++;
 
     const questionCaseText = set.answerItem.caseText;
-    const ansPlainLabel = `${set.answerItem.code} ${set.answerItem.name}`.trim();
     const ansBoldLabel = formatItemCodeAndName(set.answerItem);
     const ansCases = getSheet2Cases(set.answerItem);
 
@@ -585,7 +584,6 @@ function gradeAndShowPage() {
         ${formatCasesBlock(`${ansBoldLabel}(정답 인증항목)의 결함사례 전체(Sheet 2 B열)`, ansCases, questionCaseText)}
       `;
     } else {
-      const pickedPlainLabel = pickedItem ? `${pickedItem.code} ${pickedItem.name}`.trim() : "미선택";
       const pickedBoldLabel = pickedItem ? formatItemCodeAndName(pickedItem) : "미선택";
       const pickedCases = pickedItem ? getSheet2Cases(pickedItem) : [];
       detailHtml = `
