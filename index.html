@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v1.2</title>
+  <title>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v1.3</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -122,15 +122,18 @@
       border-radius: 8px;
       background: #f9fafb;
       border: 1px dashed #d1d5db;
-      white-space: pre-line;
     }
+    .case-list { margin: 6px 0 0; padding-left: 20px; }
+    .case-list li { margin-bottom: 4px; }
+    .case-list li:last-child { margin-bottom: 0; }
+    .case-highlight { font-weight: 700; color: #111827; }
     .hidden { display: none; }
   </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v1.2</h1>
+    <h1>ISMS-P 인증기준 유사 매칭 객관식 문제은행 v1.3</h1>
     <div class="sub">
       Sheet 1: 출제용(A 카테고리 · B 항목번호 · C 항목명 · D Root/Cause · E 결함사례 · F 세부설명) · Sheet 2: 참조용(A 항목번호+이름 · B 결함사례 · C 무시)
     </div>
@@ -232,6 +235,13 @@ function escapeHtml(str) {
 
 function normalizeCode(code) {
   return String(code ?? "").trim();
+}
+
+function normalizeCaseForMatch(text) {
+  return String(text ?? "")
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/[“”"'`.,!?·…()[\]{}]/g, "");
 }
 
 function itemKey(item) {
@@ -482,11 +492,20 @@ function renderQuiz() {
   showView("quiz");
 }
 
-function formatCasesBlock(title, cases) {
-  const body = cases.length
-    ? cases.map((c, i) => `${i + 1}. ${c}`).join("\n")
-    : "Sheet 2에 등록된 결함사례가 없습니다.";
-  return `<div class="case-box"><strong>${escapeHtml(title)}:</strong>\n${escapeHtml(body)}</div>`;
+function formatCasesBlock(title, cases, questionCaseText) {
+  if (!cases.length) {
+    return `<div class="case-box"><strong>${escapeHtml(title)}:</strong>\nSheet 2에 등록된 결함사례가 없습니다.</div>`;
+  }
+  const targetNorm = normalizeCaseForMatch(questionCaseText);
+  const itemsHtml = cases.map(c => {
+    const isPromptCase = targetNorm && normalizeCaseForMatch(c) === targetNorm;
+    const content = isPromptCase
+      ? `<span class="case-highlight">${escapeHtml(c)}</span>`
+      : escapeHtml(c);
+    return `<li>${content}</li>`;
+  }).join("");
+
+  return `<div class="case-box"><strong>${escapeHtml(title)}:</strong><ol class="case-list">${itemsHtml}</ol></div>`;
 }
 
 function gradeAndShowPage() {
@@ -501,6 +520,7 @@ function gradeAndShowPage() {
     const isRight = pickedIdx === set.answerIndex;
     if (isRight) score++;
 
+    const questionCaseText = set.answerItem.caseText;
     const ansLabel = `${set.answerItem.code} ${set.answerItem.name}`.trim();
     const ansCases = getSheet2Cases(set.answerItem);
 
@@ -508,15 +528,15 @@ function gradeAndShowPage() {
     if (isRight) {
       detailHtml = `
         <div><strong>정답 인증항목:</strong> ${escapeHtml(ansLabel)}</div>
-        ${formatCasesBlock(`해당 인증항목(${ansLabel})의 Sheet 2 결함사례 전체`, ansCases)}
+        ${formatCasesBlock(`해당 인증항목(${ansLabel})의 Sheet 2 결함사례 전체`, ansCases, questionCaseText)}
       `;
     } else {
       const pickedLabel = pickedItem ? `${pickedItem.code} ${pickedItem.name}`.trim() : "미선택";
       const pickedCases = pickedItem ? getSheet2Cases(pickedItem) : [];
       detailHtml = `
         <div><strong>선택한 오답:</strong> ${escapeHtml(pickedLabel)} · <strong>정답:</strong> ${escapeHtml(ansLabel)}</div>
-        ${formatCasesBlock(`정답 인증항목(${ansLabel})의 Sheet 2 결함사례 전체`, ansCases)}
-        ${formatCasesBlock(`선택 오답 인증항목(${pickedLabel})의 Sheet 2 결함사례 전체`, pickedCases)}
+        ${formatCasesBlock(`정답 인증항목(${ansLabel})의 Sheet 2 결함사례 전체`, ansCases, questionCaseText)}
+        ${formatCasesBlock(`선택 오답 인증항목(${pickedLabel})의 Sheet 2 결함사례 전체`, pickedCases, questionCaseText)}
         <div class="meta">정답 세부설명 (Sheet 1 F열): ${escapeHtml(set.answerItem.detail || "-")}</div>
       `;
     }
@@ -532,7 +552,7 @@ function gradeAndShowPage() {
     card.className = "set-card";
     card.innerHTML = `
       <div class="set-title">문제 ${sIdx + 1} / ${currentSets.length}</div>
-      <div class="q-case">"${escapeHtml(set.answerItem.caseText)}"</div>
+      <div class="q-case">"${escapeHtml(questionCaseText)}"</div>
       <div class="choices">${choicesPreview}</div>
       <div class="explain ${isRight ? "ok" : "bad"}">
         <strong>${isRight ? "정답" : "오답"}</strong>
