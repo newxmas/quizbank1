@@ -39,6 +39,7 @@
       margin-bottom: 16px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
+    .section-block { margin-top: 14px; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .btn {
       border: 1px solid var(--border);
@@ -147,7 +148,7 @@
       <span id="statusText" class="sub">파일을 업로드하거나 샘플 데이터를 불러오세요.</span>
     </div>
 
-    <div style="margin-top: 14px;">
+    <div class="section-block" id="similarityModeBlock">
       <strong>유사 보기 구성 기준</strong>
       <div class="row" style="margin-top: 6px;">
         <button class="btn active" id="modeHybridBtn" type="button">A열 동일 + 키워드 유사도 우선</button>
@@ -155,7 +156,7 @@
       </div>
     </div>
 
-    <div style="margin-top: 14px;">
+    <div class="section-block">
       <strong>카테고리(A열) 선택 (복수 선택 가능)</strong>
       <div class="chips" id="categoryChips"></div>
     </div>
@@ -573,7 +574,6 @@ function gradeAndShowPage() {
     if (isRight) score++;
 
     const questionCaseText = set.answerItem.caseText;
-    const ansPlainLabel = `${set.answerItem.code} ${set.answerItem.name}`.trim();
     const ansBoldLabel = formatItemCodeAndName(set.answerItem);
     const ansCases = getSheet2Cases(set.answerItem);
 
@@ -584,12 +584,13 @@ function gradeAndShowPage() {
         ${formatCasesBlock(`${ansBoldLabel}(정답 인증항목)의 결함사례 전체(Sheet 2 B열)`, ansCases, questionCaseText)}
       `;
     } else {
-      const pickedPlainLabel = pickedItem ? `${pickedItem.code} ${pickedItem.name}`.trim() : "미선택";
       const pickedBoldLabel = pickedItem ? formatItemCodeAndName(pickedItem) : "미선택";
       const pickedCases = pickedItem ? getSheet2Cases(pickedItem) : [];
       detailHtml = `
         <div>선택한 오답: ${pickedBoldLabel}</div>
-        ${formatCasesBlock(`${pickedBoldLabel}(선택 오답 인증항목)의 결함사례 전체(Sheet 2 B열)`, pickedCases, questionCaseText)} <div style="margin-top: 10px;">정답: ${ansBoldLabel}</div> ${formatCasesBlock(`${ansBoldLabel}(정답 인증항목)의 결함사례 전체(Sheet 2 B열)`, ansCases, questionCaseText)}
+        ${formatCasesBlock(`${pickedBoldLabel}(선택 오답 인증항목)의 결함사례 전체(Sheet 2 B열)`, pickedCases, questionCaseText)}
+        <div style="margin-top: 10px;">정답: ${ansBoldLabel}</div>
+        ${formatCasesBlock(`${ansBoldLabel}(정답 인증항목)의 결함사례 전체(Sheet 2 B열)`, ansCases, questionCaseText)}
         <div class="meta">정답 세부설명 (Sheet 1 F열): ${escapeHtml(set.answerItem.detail || "-")}</div>
       `;
     }
@@ -597,4 +598,75 @@ function gradeAndShowPage() {
     const choicesPreview = set.choices.map((c, cIdx) => {
       let cls = "choice-btn";
       if (cIdx === set.answerIndex) cls += " correct-choice";
-      else if (cIdx === pickedIdx && !is
+      else if (cIdx === pickedIdx && !isRight) cls += " wrong-choice";
+      return `<div class="${cls}" style="cursor:default;">${cIdx + 1}. <strong>${escapeHtml(c.code)}</strong> ${escapeHtml(c.name)}</div>`;
+    }).join("");
+
+    const card = document.createElement("div");
+    card.className = "set-card";
+    card.innerHTML = `
+      <div class="set-title">문제 ${sIdx + 1} / ${currentSets.length}</div>
+      <div class="q-case">"${escapeHtml(questionCaseText)}"</div>
+      <div class="choices">${choicesPreview}</div>
+      <div class="explain ${isRight ? "ok" : "bad"}">
+        <span>${isRight ? "정답" : "오답"}</span>
+        <div class="explain-body">${detailHtml}</div>
+      </div>
+    `;
+    gradeList.appendChild(card);
+  });
+
+  const summary = `이번 페이지 점수: ${score} / ${currentSets.length}`;
+  document.getElementById("gradeScoreText").textContent = summary;
+  document.getElementById("scoreText").textContent = summary;
+  showView("grade");
+}
+
+function setSimilarityMode(mode) {
+  similarityMode = mode;
+  document.getElementById("modeHybridBtn").classList.toggle("active", mode === "hybrid");
+  document.getElementById("modeKeywordBtn").classList.toggle("active", mode === "keyword");
+}
+
+document.getElementById("sampleBtn").onclick = () => loadBank(SAMPLE_SHEET1, SAMPLE_SHEET2, "샘플 데이터");
+document.getElementById("resetDeckBtn").onclick = () => {
+  rebuildDeckQueue(false);
+  document.getElementById("scoreText").textContent = "";
+};
+document.getElementById("modeHybridBtn").onclick = () => setSimilarityMode("hybrid");
+document.getElementById("modeKeywordBtn").onclick = () => setSimilarityMode("keyword");
+document.getElementById("startBtn").onclick = () => {
+  if (!bank.length) loadBank(SAMPLE_SHEET1, SAMPLE_SHEET2, "샘플 데이터");
+  if (!deckTotalCount) rebuildDeckQueue(false);
+  renderQuiz();
+};
+document.getElementById("gradeBtn").onclick = gradeAndShowPage;
+document.getElementById("nextBtn").onclick = renderQuiz;
+
+document.getElementById("fileInput").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (file.size > MAX_FILE_BYTES) {
+    document.getElementById("statusText").textContent = "파일 크기가 25MB를 초과합니다.";
+    return;
+  }
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: "array" });
+    const names = wb.SheetNames || [];
+    if (!names.length) throw new Error("시트가 없습니다.");
+    const rows1 = XLSX.utils.sheet_to_json(wb.Sheets[names[0]], { header: 1 });
+    const rows2 = names.length > 1
+      ? XLSX.utils.sheet_to_json(wb.Sheets[names[1]], { header: 1 })
+      : [];
+    loadBank(rows1, rows2, file.name);
+  } catch (err) {
+    document.getElementById("statusText").textContent = `파일 로드 실패: ${err.message || "형식 오류"}`;
+  }
+});
+
+setSimilarityMode("hybrid");
+loadBank(SAMPLE_SHEET1, SAMPLE_SHEET2, "샘플 데이터");
+</script>
+</body>
+</html>
