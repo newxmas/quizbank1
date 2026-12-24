@@ -39,7 +39,6 @@
       margin-bottom: 16px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
-    .section-block { margin-top: 14px; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .btn {
       border: 1px solid var(--border);
@@ -148,7 +147,7 @@
       <span id="statusText" class="sub">파일을 업로드하거나 샘플 데이터를 불러오세요.</span>
     </div>
 
-    <div class="section-block" id="similarityModeBlock">
+    <div style="margin-top: 14px;">
       <strong>유사 보기 구성 기준</strong>
       <div class="row" style="margin-top: 6px;">
         <button class="btn active" id="modeHybridBtn" type="button">A열 동일 + 키워드 유사도 우선</button>
@@ -156,7 +155,7 @@
       </div>
     </div>
 
-    <div class="section-block">
+    <div style="margin-top: 14px;">
       <strong>카테고리(A열) 선택 (복수 선택 가능)</strong>
       <div class="chips" id="categoryChips"></div>
     </div>
@@ -574,6 +573,7 @@ function gradeAndShowPage() {
     if (isRight) score++;
 
     const questionCaseText = set.answerItem.caseText;
+    const ansPlainLabel = `${set.answerItem.code} ${set.answerItem.name}`.trim();
     const ansBoldLabel = formatItemCodeAndName(set.answerItem);
     const ansCases = getSheet2Cases(set.answerItem);
 
@@ -584,6 +584,7 @@ function gradeAndShowPage() {
         ${formatCasesBlock(`${ansBoldLabel}(정답 인증항목)의 결함사례 전체(Sheet 2 B열)`, ansCases, questionCaseText)}
       `;
     } else {
+      const pickedPlainLabel = pickedItem ? `${pickedItem.code} ${pickedItem.name}`.trim() : "미선택";
       const pickedBoldLabel = pickedItem ? formatItemCodeAndName(pickedItem) : "미선택";
       const pickedCases = pickedItem ? getSheet2Cases(pickedItem) : [];
       detailHtml = `
@@ -622,19 +623,21 @@ function gradeAndShowPage() {
   showView("grade");
 }
 
-function setSimilarityMode(mode) {
-  similarityMode = mode;
-  document.getElementById("modeHybridBtn").classList.toggle("active", mode === "hybrid");
-  document.getElementById("modeKeywordBtn").classList.toggle("active", mode === "keyword");
-}
-
 document.getElementById("sampleBtn").onclick = () => loadBank(SAMPLE_SHEET1, SAMPLE_SHEET2, "샘플 데이터");
 document.getElementById("resetDeckBtn").onclick = () => {
   rebuildDeckQueue(false);
   document.getElementById("scoreText").textContent = "";
 };
-document.getElementById("modeHybridBtn").onclick = () => setSimilarityMode("hybrid");
-document.getElementById("modeKeywordBtn").onclick = () => setSimilarityMode("keyword");
+document.getElementById("modeHybridBtn").onclick = () => {
+  similarityMode = "hybrid";
+  document.getElementById("modeHybridBtn").classList.add("active");
+  document.getElementById("modeKeywordBtn").classList.remove("active");
+};
+document.getElementById("modeKeywordBtn").onclick = () => {
+  similarityMode = "keyword";
+  document.getElementById("modeKeywordBtn").classList.add("active");
+  document.getElementById("modeHybridBtn").classList.remove("active");
+};
 document.getElementById("startBtn").onclick = () => {
   if (!bank.length) loadBank(SAMPLE_SHEET1, SAMPLE_SHEET2, "샘플 데이터");
   if (!deckTotalCount) rebuildDeckQueue(false);
@@ -665,7 +668,6 @@ document.getElementById("fileInput").addEventListener("change", async (e) => {
   }
 });
 
-setSimilarityMode("hybrid");
 loadBank(SAMPLE_SHEET1, SAMPLE_SHEET2, "샘플 데이터");
 </script>
 </body>
